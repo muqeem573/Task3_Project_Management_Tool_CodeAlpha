@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskBoard — Interactive Kanban Board</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header" id="site-header"></header>
+
+  <main>
+    <div id="alert-box"></div>
+
+    <div class="board-header" id="board-header">
+      <div class="board-title">
+        <h1 id="project-title-heading">Loading Project…</h1>
+        <p id="project-desc-para" style="color:var(--text-muted);font-size:0.9rem;margin-top:4px;"></p>
+        <p id="project-members-meta" style="color:var(--primary-light);font-size:0.8rem;margin-top:6px;"></p>
+      </div>
+      <div class="board-controls">
+        <button class="btn btn-primary" id="new-task-btn">+ New Task</button>
+        <button class="btn btn-outline" id="add-member-btn">+ Add Member</button>
+        <a href="projects.html" class="btn btn-outline">← Back to Projects</a>
+      </div>
+    </div>
+
+    <!-- Filters & Search Bar -->
+    <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center;">
+      <input type="text" id="task-search-input" placeholder="🔍 Filter tasks by title or tag..." style="flex:1;min-width:220px;" />
+      <select id="priority-filter-select" style="width:180px;">
+        <option value="">All Priorities</option>
+        <option value="urgent">🔴 Urgent</option>
+        <option value="high">🟠 High</option>
+        <option value="medium">🔵 Medium</option>
+        <option value="low">🟢 Low</option>
+      </select>
+    </div>
+
+    <!-- Kanban Board Columns -->
+    <div class="board-columns" id="board-columns">
+      <div class="board-column" data-status="todo">
+        <h3>To Do <span class="badge" id="count-todo">0</span></h3>
+        <div class="column-body"></div>
+      </div>
+      <div class="board-column" data-status="in-progress">
+        <h3>In Progress <span class="badge" id="count-in-progress">0</span></h3>
+        <div class="column-body"></div>
+      </div>
+      <div class="board-column" data-status="done">
+        <h3>Done <span class="badge" id="count-done">0</span></h3>
+        <div class="column-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Task Detail / Create / Edit Modal -->
+  <div class="modal-overlay" id="task-modal" style="display:none">
+    <div class="modal-box">
+      <button class="close-btn" id="close-task-modal">&times;</button>
+      <h2 id="task-modal-title" style="margin-bottom:16px;font-size:1.4rem;">New Task</h2>
+      <form class="stacked" id="task-form">
+        <input type="hidden" id="task-id" />
+        <div>
+          <label>Title</label>
+          <input type="text" id="task-title" placeholder="e.g. Implement JWT authentication" required />
+        </div>
+        <div>
+          <label>Description</label>
+          <textarea id="task-description" rows="3" placeholder="Provide details, acceptance criteria, or links..."></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div>
+            <label>Priority</label>
+            <select id="task-priority">
+              <option value="medium">Medium</option>
+              <option value="urgent">Urgent</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div>
+            <label>Due Date</label>
+            <input type="date" id="task-due-date" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div>
+            <label>Assign to</label>
+            <select id="task-assignee"><option value="">Unassigned</option></select>
+          </div>
+          <div>
+            <label>Tags (Comma separated)</label>
+            <input type="text" id="task-tags" placeholder="UI, Backend, Bug" />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Save Task</button>
+          <button type="button" class="btn btn-danger" id="delete-task-btn" style="display:none;">Delete</button>
+        </div>
+      </form>
+
+      <!-- Comments Section -->
+      <div id="task-comments-section" style="display:none;margin-top:24px;padding-top:16px;border-top:1px solid var(--border);">
+        <h3 style="font-size:1.1rem;margin-bottom:12px;color:#ffffff;">Activity & Comments</h3>
+        <div class="comments-container" id="task-comment-list"></div>
+        <form class="comment-form" id="task-comment-form">
+          <input type="text" placeholder="Write a comment..." style="flex:1;" required />
+          <button type="submit" class="btn btn-primary">Post</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Member Modal -->
+  <div class="modal-overlay" id="member-modal" style="display:none">
+    <div class="modal-box">
+      <button class="close-btn" id="close-member-modal">&times;</button>
+      <h2 style="margin-bottom:16px;font-size:1.4rem;">Add Project Member</h2>
+      <form class="stacked" id="member-form">
+        <div>
+          <label>Member's Email Address</label>
+          <input type="email" id="member-email" placeholder="colleague@example.com" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:8px;">Add Collaborator</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">TaskBoard — Real-Time Kanban Board</footer>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const projectId = Number(params.get('id'));
+    let currentProject = null;
+    let currentTasks = [];
+    let editingTaskId = null;
+
+    function taskCardHtml(task) {
+      const priorityClass = `priority-${task.priority || 'medium'}`;
+      const tagsHtml = (task.tags || []).map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('');
+      const dueDateStr = task.dueDate ? `📅 ${escapeHtml(task.dueDate)}` : '';
+
+      return `
+        <div class="task-card" draggable="true" data-id="${task.id}" data-status="${task.status}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <h4>${escapeHtml(task.title)}</h4>
+            <span class="priority-badge ${priorityClass}">${escapeHtml(task.priority || 'medium')}</span>
+          </div>
+          ${task.description ? `<p class="task-desc-snippet">${escapeHtml(task.description)}</p>` : ''}
+          ${tagsHtml ? `<div class="task-tags">${tagsHtml}</div>` : ''}
+          <div class="task-footer">
+            <span>${task.assignee ? `<span class="task-assignee-pill">👤 ${escapeHtml(task.assignee.name)}</span>` : 'Unassigned'}</span>
+            <div style="display:flex;gap:10px;align-items:center;">
+              ${dueDateStr ? `<span>${dueDateStr}</span>` : ''}
+              <span>💬 ${task.commentCount || 0}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderBoard() {
+      const searchQuery = document.getElementById('task-search-input').value.toLowerCase();
+      const priorityQuery = document.getElementById('priority-filter-select').value;
+
+      const filteredTasks = currentTasks.filter(t => {
+        const matchesSearch = t.title.toLowerCase().includes(searchQuery) ||
+          (t.description && t.description.toLowerCase().includes(searchQuery)) ||
+          (t.tags && t.tags.some(tag => tag.toLowerCase().includes(searchQuery)));
+        const matchesPriority = !priorityQuery || (t.priority === priorityQuery);
+        return matchesSearch && matchesPriority;
+      });
+
+      ['todo', 'in-progress', 'done'].forEach((status) => {
+        const col = document.querySelector(`.board-column[data-status="${status}"] .column-body`);
+        const tasksForStatus = filteredTasks.filter((t) => t.status === status);
+        col.innerHTML = tasksForStatus.map(taskCardHtml).join('');
+        document.getElementById(`count-${status}`).textContent = tasksForStatus.length;
+      });
+      attachCardHandlers();
+    }
+
+    function attachCardHandlers() {
+      document.querySelectorAll('.task-card').forEach((card) => {
+        card.addEventListener('click', () => openTaskModal(Number(card.dataset.id)));
+        card.addEventListener('dragstart', (e) => {
+          card.classList.add('dragging');
+          e.dataTransfer.setData('text/plain', card.dataset.id);
+        });
+        card.addEventListener('dragend', () => card.classList.remove('dragging'));
+      });
+    }
+
+    document.querySelectorAll('.board-column').forEach((col) => {
+      col.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        col.classList.add('drag-over');
+      });
+      col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+      col.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        col.classList.remove('drag-over');
+        const dragging = document.querySelector('.task-card.dragging');
+        if (!dragging) return;
+        const taskId = Number(dragging.dataset.id);
+        const newStatus = col.dataset.status;
+
+        const task = currentTasks.find((t) => t.id === taskId);
+        if (task && task.status !== newStatus) {
+          task.status = newStatus;
+          renderBoard();
+          try {
+            await apiRequest(`/projects/${projectId}/tasks/${taskId}`, {
+              method: 'PUT',
+              auth: true,
+              body: { status: newStatus },
+            });
+          } catch (err) {
+            alert(err.message);
+            loadTasks();
+          }
+        }
+      });
+    });
+
+    document.getElementById('task-search-input').addEventListener('input', renderBoard);
+    document.getElementById('priority-filter-select').addEventListener('change', renderBoard);
+
+    async function loadProjectHeader() {
+      const { project } = await apiRequest(`/projects/${projectId}`, { auth: true });
+      currentProject = project;
+      document.getElementById('project-title-heading').textContent = project.name;
+      document.getElementById('project-desc-para').textContent = project.description || 'No description provided.';
+      document.getElementById('project-members-meta').textContent = `Team Members: ${project.members.map((m) => escapeHtml(m.name)).join(', ')}`;
+      
+      const select = document.getElementById('task-assignee');
+      select.innerHTML = '<option value="">Unassigned</option>' + project.members.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+    }
+
+    async function loadTasks() {
+      const { tasks } = await apiRequest(`/projects/${projectId}/tasks`, { auth: true });
+      currentTasks = tasks;
+      renderBoard();
+    }
+
+    function openTaskModal(taskId) {
+      editingTaskId = taskId || null;
+      const modal = document.getElementById('task-modal');
+      const commentsSection = document.getElementById('task-comments-section');
+      const deleteBtn = document.getElementById('delete-task-btn');
+      document.getElementById('task-form').reset();
+
+      if (taskId) {
+        const task = currentTasks.find((t) => t.id === taskId);
+        document.getElementById('task-modal-title').textContent = 'Edit Task';
+        document.getElementById('task-id').value = task.id;
+        document.getElementById('task-title').value = task.title;
+        document.getElementById('task-description').value = task.description || '';
+        document.getElementById('task-priority').value = task.priority || 'medium';
+        document.getElementById('task-due-date').value = task.dueDate || '';
+        document.getElementById('task-assignee').value = task.assignee?.id || '';
+        document.getElementById('task-tags').value = (task.tags || []).join(', ');
+        
+        commentsSection.style.display = 'block';
+        deleteBtn.style.display = 'inline-block';
+        loadTaskComments(taskId);
+      } else {
+        document.getElementById('task-modal-title').textContent = 'New Task';
+        document.getElementById('task-id').value = '';
+        commentsSection.style.display = 'none';
+        deleteBtn.style.display = 'none';
+      }
+      modal.style.display = 'flex';
+    }
+
+    async function loadTaskComments(taskId) {
+      const list = document.getElementById('task-comment-list');
+      list.innerHTML = 'Loading comments...';
+      try {
+        const { comments } = await apiRequest(`/tasks/${taskId}/comments`, { auth: true });
+        list.innerHTML = comments.length
+          ? comments.map((c) => `<div class="comment-item"><strong>${escapeHtml(c.author?.name || 'User')}</strong>${escapeHtml(c.content)}</div>`).join('')
+          : '<p style="color:var(--text-muted);font-size:0.85rem">No comments yet. Start the conversation!</p>';
+      } catch (err) {
+        list.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('task-comment-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = e.target.querySelector('input');
+      try {
+        await apiRequest(`/tasks/${editingTaskId}/comments`, { method: 'POST', auth: true, body: { content: input.value } });
+        input.value = '';
+        loadTaskComments(editingTaskId);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.getElementById('new-task-btn').addEventListener('click', () => openTaskModal(null));
+    document.getElementById('close-task-modal').addEventListener('click', () => (document.getElementById('task-modal').style.display = 'none'));
+
+    document.getElementById('delete-task-btn').addEventListener('click', async () => {
+      if (!editingTaskId || !confirm('Are you sure you want to delete this task?')) return;
+      try {
+        await apiRequest(`/projects/${projectId}/tasks/${editingTaskId}`, { method: 'DELETE', auth: true });
+        document.getElementById('task-modal').style.display = 'none';
+        loadTasks();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.getElementById('task-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById('alert-box');
+      const rawTags = document.getElementById('task-tags').value;
+      const tags = rawTags ? rawTags.split(',').map(t => t.trim()).filter(Boolean) : [];
+
+      const body = {
+        title: document.getElementById('task-title').value,
+        description: document.getElementById('task-description').value,
+        priority: document.getElementById('task-priority').value,
+        dueDate: document.getElementById('task-due-date').value || null,
+        assigneeId: document.getElementById('task-assignee').value || null,
+        tags,
+      };
+
+      try {
+        if (editingTaskId) {
+          await apiRequest(`/projects/${projectId}/tasks/${editingTaskId}`, { method: 'PUT', auth: true, body });
+        } else {
+          await apiRequest(`/projects/${projectId}/tasks`, { method: 'POST', auth: true, body });
+        }
+        document.getElementById('task-modal').style.display = 'none';
+        loadTasks();
+      } catch (err) {
+        alertBox.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+      }
+    });
+
+    document.getElementById('add-member-btn').addEventListener('click', () => (document.getElementById('member-modal').style.display = 'flex'));
+    document.getElementById('close-member-modal').addEventListener('click', () => (document.getElementById('member-modal').style.display = 'none'));
+
+    document.getElementById('member-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest(`/projects/${projectId}/members`, {
+          method: 'POST',
+          auth: true,
+          body: { email: document.getElementById('member-email').value },
+        });
+        document.getElementById('member-modal').style.display = 'none';
+        loadProjectHeader();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    function setupRealtime() {
+      const socket = getSocket();
+      if (!socket) return;
+      socket.emit('project:join', projectId);
+
+      socket.on('task:created', (task) => {
+        if (task.projectId !== projectId) return;
+        const idx = currentTasks.findIndex(t => t.id === task.id);
+        if (idx === -1) currentTasks.push(task);
+        renderBoard();
+      });
+      socket.on('task:updated', (task) => {
+        if (task.projectId !== projectId) return;
+        const idx = currentTasks.findIndex((t) => t.id === task.id);
+        if (idx >= 0) currentTasks[idx] = task;
+        renderBoard();
+      });
+      socket.on('task:deleted', ({ id }) => {
+        currentTasks = currentTasks.filter((t) => t.id !== id);
+        renderBoard();
+      });
+      socket.on('comment:created', ({ taskId }) => {
+        const task = currentTasks.find((t) => t.id === taskId);
+        if (task) {
+          task.commentCount = (task.commentCount || 0) + 1;
+          renderBoard();
+        }
+        if (editingTaskId === taskId) loadTaskComments(taskId);
+      });
+      socket.on('project:updated', (project) => {
+        if (project.id === projectId) loadProjectHeader();
+      });
+    }
+
+    async function init() {
+      if (!isLoggedIn()) {
+        window.location.href = 'login.html';
+        return;
+      }
+      if (!projectId) {
+        document.getElementById('board-header').innerHTML = '<div class="alert alert-error">No project specified.</div>';
+        return;
+      }
+      await renderHeader();
+      try {
+        await loadProjectHeader();
+        await loadTasks();
+        setupRealtime();
+      } catch (err) {
+        document.getElementById('board-header').innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

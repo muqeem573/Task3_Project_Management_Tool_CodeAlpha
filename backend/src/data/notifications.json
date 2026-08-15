@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "createdAt": "2026-08-15T04:25:24.657Z",
+    "userId": 1,
+    "message": "Welcome to TaskBoard v2! You are assigned to \"Interactive Kanban Drag-and-Drop\".",
+    "projectId": 1,
+    "taskId": 3,
+    "read": false
+  }
+]

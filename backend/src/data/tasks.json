@@ -1,0 +1,115 @@
+[
+  {
+    "id": 1,
+    "createdAt": "2026-08-15T04:25:24.653Z",
+    "projectId": 1,
+    "title": "Design UI Component System & Dark Theme",
+    "description": "Create high-contrast glassmorphism cards, glowing badges, and custom modal components.",
+    "status": "done",
+    "priority": "high",
+    "dueDate": "2026-08-20",
+    "tags": [
+      "Design",
+      "UI/UX"
+    ],
+    "assigneeId": 3,
+    "createdBy": 1
+  },
+  {
+    "id": 2,
+    "createdAt": "2026-08-15T04:25:24.653Z",
+    "projectId": 1,
+    "title": "Architect Socket.io Event Bus",
+    "description": "Set up bi-directional live task updates, room joins, and user notification listeners.",
+    "status": "done",
+    "priority": "urgent",
+    "dueDate": "2026-08-18",
+    "tags": [
+      "Backend",
+      "Sockets"
+    ],
+    "assigneeId": 2,
+    "createdBy": 1
+  },
+  {
+    "id": 3,
+    "createdAt": "2026-08-15T04:25:24.653Z",
+    "projectId": 1,
+    "title": "Interactive Kanban Drag-and-Drop",
+    "description": "Implement drag-over states, smooth visual card movement, and instant server state persistence.",
+    "status": "in-progress",
+    "priority": "urgent",
+    "dueDate": "2026-08-25",
+    "tags": [
+      "Frontend",
+      "UX"
+    ],
+    "assigneeId": 1,
+    "createdBy": 1
+  },
+  {
+    "id": 4,
+    "createdAt": "2026-08-15T04:25:24.653Z",
+    "projectId": 1,
+    "title": "Automated Test Suite & Security Audit",
+    "description": "Write Jest integration tests for auth token validation, board CRUD, and edge error cases.",
+    "status": "in-progress",
+    "priority": "urgent",
+    "dueDate": "2026-08-28",
+    "tags": [
+      "QA",
+      "Security"
+    ],
+    "assigneeId": 4,
+    "createdBy": 1,
+    "updatedAt": "2026-08-15T04:32:06.333Z"
+  },
+  {
+    "id": 5,
+    "createdAt": "2026-08-15T04:25:24.653Z",
+    "projectId": 1,
+    "title": "AI Smart Task Prioritization",
+    "description": "Integrate LLM API to auto-classify task complexity and suggest optimal assignees.",
+    "status": "todo",
+    "priority": "medium",
+    "dueDate": "2026-09-05",
+    "tags": [
+      "AI",
+      "Feature"
+    ],
+    "assigneeId": 2,
+    "createdBy": 1
+  },
+  {
+    "id": 6,
+    "createdAt": "2026-08-15T04:25:24.653Z",
+    "projectId": 2,
+    "title": "Setup React Native Navigation Skeleton",
+    "description": "Implement bottom tabs and stack navigation for mobile viewports.",
+    "status": "done",
+    "priority": "high",
+    "dueDate": "2026-08-15",
+    "tags": [
+      "Mobile"
+    ],
+    "assigneeId": 2,
+    "createdBy": 2
+  },
+  {
+    "id": 7,
+    "createdAt": "2026-08-15T04:30:07.283Z",
+    "projectId": 1,
+    "title": "Integrate Analytics Dashboard",
+    "description": "",
+    "status": "todo",
+    "priority": "urgent",
+    "dueDate": null,
+    "tags": [
+      "Analytics",
+      "Feature"
+    ],
+    "assigneeId": null,
+    "createdBy": 1,
+    "updatedAt": "2026-08-15T04:34:42.709Z"
+  }
+]

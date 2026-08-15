@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "createdAt": "2026-08-15T04:25:24.656Z",
+    "taskId": 1,
+    "authorId": 1,
+    "content": "The color scheme looks fantastic! Verified contrast ratios comply with WCAG AAA."
+  },
+  {
+    "id": 2,
+    "createdAt": "2026-08-15T04:25:24.656Z",
+    "taskId": 3,
+    "authorId": 2,
+    "content": "Drag animations feel buttery smooth. Tested across Chrome and Firefox."
+  },
+  {
+    "id": 3,
+    "createdAt": "2026-08-15T04:35:30.438Z",
+    "taskId": 7,
+    "userId": 1,
+    "content": "Reviewing implementation details with team"
+  }
+]

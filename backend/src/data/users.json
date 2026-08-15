@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "createdAt": "2026-08-15T04:25:24.644Z",
+    "name": "Priya Shah",
+    "email": "priya@example.com",
+    "passwordHash": "$2a$10$kA//se0fkHwDOC1Lh/muteXbQ2NLzL5Pqcnga8pn7.491b1KDTkjK"
+  },
+  {
+    "id": 2,
+    "createdAt": "2026-08-15T04:25:24.647Z",
+    "name": "Marcus Lee",
+    "email": "marcus@example.com",
+    "passwordHash": "$2a$10$kA//se0fkHwDOC1Lh/muteXbQ2NLzL5Pqcnga8pn7.491b1KDTkjK"
+  },
+  {
+    "id": 3,
+    "createdAt": "2026-08-15T04:25:24.647Z",
+    "name": "Sophia Chen",
+    "email": "sophia@example.com",
+    "passwordHash": "$2a$10$kA//se0fkHwDOC1Lh/muteXbQ2NLzL5Pqcnga8pn7.491b1KDTkjK"
+  },
+  {
+    "id": 4,
+    "createdAt": "2026-08-15T04:25:24.647Z",
+    "name": "Alex Rivera",
+    "email": "alex@example.com",
+    "passwordHash": "$2a$10$kA//se0fkHwDOC1Lh/muteXbQ2NLzL5Pqcnga8pn7.491b1KDTkjK"
+  }
+]

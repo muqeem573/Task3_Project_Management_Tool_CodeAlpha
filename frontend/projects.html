@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskBoard — Projects Workspace</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header" id="site-header"></header>
+
+  <main>
+    <div id="alert-box"></div>
+
+    <div class="projects-header">
+      <div>
+        <h1 style="font-size:2rem;font-weight:800;color:#ffffff;">Workspace Projects</h1>
+        <p style="color:var(--text-muted);font-size:0.95rem;">Manage team boards, track milestones, and collaborate live.</p>
+      </div>
+      <button class="btn btn-primary" id="open-project-modal-btn">+ New Project</button>
+    </div>
+
+    <div class="stats-grid" id="workspace-stats" style="margin-bottom:32px;">
+      <div class="stat-card">
+        <div class="stat-icon">📂</div>
+        <div class="stat-info">
+          <h4 id="stat-total-projects">0</h4>
+          <p>Active Projects</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📌</div>
+        <div class="stat-info">
+          <h4 id="stat-total-tasks">0</h4>
+          <p>Total Tasks</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-info">
+          <h4 id="stat-completion">0%</h4>
+          <p>Tasks Completed</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-info">
+          <h4 id="stat-members">0</h4>
+          <p>Collaborators</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-bottom:24px;">
+      <input type="text" id="search-projects-input" placeholder="🔍 Search projects by name or description..." style="flex:1;" />
+    </div>
+
+    <div class="projects-grid" id="project-list">Loading workspace projects…</div>
+  </main>
+
+  <!-- New Project Modal -->
+  <div class="modal-overlay" id="project-modal" style="display:none">
+    <div class="modal-box">
+      <button class="close-btn" id="close-project-modal">&times;</button>
+      <h2 style="margin-bottom:20px;font-size:1.4rem;">Create New Project</h2>
+      <form class="stacked" id="new-project-form">
+        <div>
+          <label>Project Name</label>
+          <input type="text" id="p-name" placeholder="e.g. Mobile App v2.0" required />
+        </div>
+        <div>
+          <label>Description</label>
+          <textarea id="p-description" rows="3" placeholder="Outline project goals and timeline..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:10px;">Create Project Workspace</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">TaskBoard — Enterprise Project Management Solution</footer>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    let allProjects = [];
+
+    async function loadProjects() {
+      const container = document.getElementById('project-list');
+      try {
+        const { projects } = await apiRequest('/projects', { auth: true });
+        allProjects = projects;
+        renderProjects(allProjects);
+        updateStats(allProjects);
+      } catch (err) {
+        container.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}. Ensure backend server is running.</div>`;
+      }
+    }
+
+    function updateStats(projects) {
+      document.getElementById('stat-total-projects').textContent = projects.length;
+      let totalTasks = 0;
+      let doneTasks = 0;
+      const memberSet = new Set();
+
+      projects.forEach(p => {
+        const counts = p.taskCounts || { todo: 0, 'in-progress': 0, done: 0 };
+        const pTotal = (counts.todo || 0) + (counts['in-progress'] || 0) + (counts.done || 0);
+        totalTasks += pTotal;
+        doneTasks += (counts.done || 0);
+        (p.members || []).forEach(m => memberSet.add(m.id));
+      });
+
+      document.getElementById('stat-total-tasks').textContent = totalTasks;
+      const completionRate = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+      document.getElementById('stat-completion').textContent = `${completionRate}%`;
+      document.getElementById('stat-members').textContent = memberSet.size || 1;
+    }
+
+    function renderProjects(projects) {
+      const container = document.getElementById('project-list');
+      if (!projects || projects.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="grid-column:1/-1;">
+            <h3>No Projects Found</h3>
+            <p>Get started by creating your first project workspace above.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = projects.map(p => {
+        const counts = p.taskCounts || { todo: 0, 'in-progress': 0, done: 0 };
+        const total = (counts.todo || 0) + (counts['in-progress'] || 0) + (counts.done || 0);
+        const percent = total > 0 ? Math.round(((counts.done || 0) / total) * 100) : 0;
+
+        return `
+          <div class="project-card">
+            <div>
+              <a href="board.html?id=${p.id}">
+                <h3>${escapeHtml(p.name)}</h3>
+              </a>
+              <p>${escapeHtml(p.description || 'No description provided.')}</p>
+            </div>
+            <div>
+              <div class="project-progress">
+                <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);">
+                  <span>Progress</span>
+                  <span>${percent}% (${counts.done || 0}/${total} tasks)</span>
+                </div>
+                <div class="progress-bar-track">
+                  <div class="progress-bar-fill" style="width: ${percent}%;"></div>
+                </div>
+              </div>
+              <div class="meta">
+                <span>👤 Owner: ${escapeHtml(p.owner?.name || 'Unknown')}</span>
+                <span>👥 ${p.members?.length || 1} Member(s)</span>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // Filter projects on search input
+    document.getElementById('search-projects-input').addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase();
+      const filtered = allProjects.filter(p => 
+        p.name.toLowerCase().includes(query) || (p.description && p.description.toLowerCase().includes(query))
+      );
+      renderProjects(filtered);
+    });
+
+    // Modal open/close
+    document.getElementById('open-project-modal-btn').addEventListener('click', () => {
+      document.getElementById('project-modal').style.display = 'flex';
+    });
+    document.getElementById('close-project-modal').addEventListener('click', () => {
+      document.getElementById('project-modal').style.display = 'none';
+    });
+
+    // New project form handler
+    document.getElementById('new-project-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById('alert-box');
+      try {
+        await apiRequest('/projects', {
+          method: 'POST',
+          auth: true,
+          body: {
+            name: document.getElementById('p-name').value,
+            description: document.getElementById('p-description').value,
+          },
+        });
+        e.target.reset();
+        document.getElementById('project-modal').style.display = 'none';
+        alertBox.innerHTML = '<div class="alert alert-success">Project created successfully!</div>';
+        setTimeout(() => alertBox.innerHTML = '', 3000);
+        loadProjects();
+      } catch (err) {
+        alertBox.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+      }
+    });
+
+    async function init() {
+      if (!isLoggedIn()) {
+        window.location.href = 'login.html';
+        return;
+      }
+      await renderHeader('projects');
+      loadProjects();
+    }
+
+    init();
+  </script>
+</body>
+</html>

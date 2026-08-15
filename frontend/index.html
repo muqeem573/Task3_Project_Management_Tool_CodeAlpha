@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskBoard — Real-Time Collaborative Project Management</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header" id="site-header"></header>
+
+  <main>
+    <section class="hero-section">
+      <h1>Streamline Projects. Accelerate Delivery.</h1>
+      <p>A modern real-time Kanban project management tool with interactive board tracking, Socket.io web sockets, instant team collaboration, and automated notifications.</p>
+      <div style="display:flex;gap:14px;justify-content:center;margin-top:20px;">
+        <a href="projects.html" class="btn btn-primary" style="padding:12px 28px;font-size:1rem;">Launch Workspace →</a>
+        <a href="login.html" class="btn btn-outline" style="padding:12px 28px;font-size:1rem;">Sign In</a>
+      </div>
+    </section>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-info">
+          <h4>Real-Time Sync</h4>
+          <p>Instant updates via Socket.io</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="stat-info">
+          <h4>Kanban Board</h4>
+          <p>Drag & drop workflow management</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🔔</div>
+        <div class="stat-info">
+          <h4>Smart Notifs</h4>
+          <p>Assignment & comment alerts</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-info">
+          <h4>Priority Tags</h4>
+          <p>Urgent, High, Medium & Low</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">TaskBoard — CodeAlpha Full-Stack Internship Task 3</footer>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    async function init() {
+      await renderHeader('home');
+      if (isLoggedIn()) {
+        window.location.href = 'projects.html';
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

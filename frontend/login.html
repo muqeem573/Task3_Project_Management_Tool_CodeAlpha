@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskBoard — Sign In</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header" id="site-header"></header>
+
+  <main style="max-width:440px;padding-top:40px;">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;box-shadow:var(--shadow);">
+      <h1 style="font-size:1.8rem;font-weight:800;margin-bottom:8px;">Welcome Back</h1>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:20px;">Sign in to access your team projects & real-time boards.</p>
+      
+      <div id="alert-box"></div>
+
+      <form class="stacked" id="login-form">
+        <div>
+          <label for="email">Email Address</label>
+          <input type="email" id="email" value="priya@example.com" placeholder="name@company.com" required />
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input type="password" id="password" value="demo1234" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:8px;">Sign In to Workspace</button>
+      </form>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.06);font-size:0.85rem;color:var(--text-muted);">
+        <p style="margin-bottom:8px;">Quick Demo Credentials:</p>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" id="fill-demo-1" type="button">Priya (Owner)</button>
+          <button class="btn btn-outline btn-sm" id="fill-demo-2" type="button">Marcus (Member)</button>
+        </div>
+      </div>
+
+      <p style="margin-top:20px;text-align:center;font-size:0.9rem;color:var(--text-muted);">
+        Don't have an account? <a href="register.html">Register here</a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">TaskBoard — Real-Time Project Management</footer>
+
+  <script src="js/api.js"></script>
+  <script>
+    renderHeader();
+
+    document.getElementById('fill-demo-1').addEventListener('click', () => {
+      document.getElementById('email').value = 'priya@example.com';
+      document.getElementById('password').value = 'demo1234';
+    });
+
+    document.getElementById('fill-demo-2').addEventListener('click', () => {
+      document.getElementById('email').value = 'marcus@example.com';
+      document.getElementById('password').value = 'demo1234';
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById('alert-box');
+      try {
+        const { user, token } = await apiRequest('/auth/login', {
+          method: 'POST',
+          body: {
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+          },
+        });
+        saveSession(user, token);
+        window.location.href = 'projects.html';
+      } catch (err) {
+        alertBox.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message)}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

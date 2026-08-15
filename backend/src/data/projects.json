@@ -1,0 +1,27 @@
+[
+  {
+    "id": 1,
+    "createdAt": "2026-08-15T04:25:24.651Z",
+    "name": "TaskBoard SaaS Platform v2",
+    "description": "Next-gen collaborative project management platform with real-time websocket sync & analytics.",
+    "ownerId": 1,
+    "memberIds": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": 2,
+    "createdAt": "2026-08-15T04:25:24.651Z",
+    "name": "Mobile App for iOS & Android",
+    "description": "Native mobile dashboard experience with offline persistence and push notifications.",
+    "ownerId": 2,
+    "memberIds": [
+      1,
+      2,
+      3
+    ]
+  }
+]
